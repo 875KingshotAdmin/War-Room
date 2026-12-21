@@ -95,8 +95,8 @@
         <div class="err" data-for="name"></div>
       </div>
       <div class="field">
-        <label class="q" for="kid">Kingshot ID</label>
-        <div class="hint">Numbers only. You'll find it on your profile screen.</div>
+        <label class="q" for="kid">Kingshot ID (optional)</label>
+        <div class="hint">Not required. If you add it, numbers only. You'll find it on your profile screen.</div>
         <input type="text" id="kid" inputmode="numeric" autocomplete="off" maxlength="15">
         <div class="err" data-for="kid"></div>
       </div>
@@ -310,7 +310,7 @@ var CONFIG = {
   function validate(v) {
     var errs = {};
     if (!v.name) errs.name = "Enter your in-game name.";
-    if (!/^\d{5,15}$/.test(v.kid)) errs.kid = "Enter your Kingshot ID, numbers only.";
+    if (v.kid && !/^\d{5,15}$/.test(v.kid)) errs.kid = "Kingshot ID is numbers only. Or leave it blank.";
     if (!v.alliance) errs.alliance = v.allianceChoice === "Other" ? "Type your alliance tag." : "Choose your alliance.";
     if (!v.hours.length) errs.hours = "Choose at least one hour.";
     if (v.troops.some(function (x) { return !x.t || !x.g; })) errs.troops = "Choose a tier and Truegold level for each troop type.";
