@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Page Management</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #fff; --ink: #1f1c17; --muted: #6b6457;
+    --line: #e2dccf; --accent: #a8741a; --bad: #b5523f; --good: #4f8a4a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15130f; --panel: #1f1c17; --ink: #f1ece2; --muted: #a69e8f;
+      --line: #35302a; --accent: #e0a63e; --bad: #d66b56; --good: #6dab67; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .step h2 { font-size: 15px; margin: 0 0 8px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+  .step p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  textarea, input, select { width: 100%; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  input, select { font-family: inherit; font-size: 16px; }
+  select { font-weight: 600; }
+  textarea#data { min-height: 380px; }
+  textarea#out { min-height: 110px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 200px; }
+  .row > button { flex: 0 0 auto; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .msg { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .msg.bad { color: var(--bad); } .msg.good { color: var(--good); }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .files { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .genbox { margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 8px; }
+  .genbox .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .genbox code { flex: 1 1 200px; font-size: 17px; padding: 8px 10px; word-break: break-all; align-self: center; }
+  .pageout { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .pageout .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-weight: 600; }
+  .pageout .head span { flex: 1 1 auto; }
+  .pageout textarea { min-height: 90px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Page Management</h1>
+  <p class="sub">Everything runs in your browser. Nothing you type here is saved or sent anywhere.</p>
+
+  <div class="step">
+    <h2>1. Choose a page</h2>
+    <p>Pick the page to update and load its current info. If you've unlocked the site on this device, the passcode is already filled in. Skip Load to start from a blank template.</p>
+    <div class="row">
+      <select id="pagePick" aria-label="Page"></select>
+      <input type="text" id="pageOther" placeholder="Page name, like my-page" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input type="password" id="loadPass" placeholder="Passcode" autocomplete="off">
+      <button id="load" type="button">Load</button>
+    </div>
+    <div class="files" id="files"></div>
+    <div class="msg" id="loadMsg"></div>
+  </div>
+
+  <div class="step">
+    <h2>2. Edit the info</h2>
+    <p id="help"></p>
+    <textarea id="data" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+  </div>
+
+  <div class="step">
+    <h2>3. Encrypt</h2>
+    <p>Keep the same passcode to update the page. To switch to a new passcode, use step 4 so every page changes together.</p>
+    <div class="row">
+      <input type="password" id="pass" placeholder="Passcode" autocomplete="off">
+      <input type="password" id="pass2" placeholder="Type it again" autocomplete="off">
+      <button id="gen" type="button" class="ghost">Generate passcode</button>
+    </div>
+    <div class="genbox" id="genbox" hidden>
+      <div class="label">New passcode. Share this with whoever needs the page.</div>
+      <div class="row">
+        <code id="genval"></code>
+        <button id="gencopy" type="button" class="ghost">Copy</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="go" type="button">Encrypt</button>
+      <button id="copy" type="button" class="ghost">Copy result</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <textarea id="out" readonly spellcheck="false" placeholder="Encrypted data appears here" style="margin-top:10px"></textarea>
+  </div>
+
+  <div class="step">
+    <h2>4. Change passcode for all pages</h2>
+    <p>Re-encrypts every protected page's live data with a new passcode in one go. Upload any edits from step 3 first, since this uses what's on the site now. Then paste each result as its whole <code>.data.js</code> file.</p>
+    <div class="row">
+      <input type="password" id="allOld" placeholder="Current passcode" autocomplete="off">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input type="password" id="allNew" placeholder="New passcode" autocomplete="off">
+      <input type="password" id="allNew2" placeholder="Type it again" autocomplete="off">
+      <button id="allGen" type="button" class="ghost">Generate passcode</button>
+    </div>
+    <div class="genbox" id="allGenbox" hidden>
+      <div class="label">New passcode. Share this with whoever needs the site.</div>
+      <div class="row">
+        <code id="allGenval"></code>
+        <button id="allGencopy" type="button" class="ghost">Copy</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="allGo" type="button">Encrypt all pages</button>
+    </div>
+    <div class="msg" id="allMsg"></div>
+    <div id="allOut"></div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// PAGES: one entry per protected page on the site.
+//   name:     the page's file name without .html (its data lives in name.data.js)
+//   label:    what shows in the dropdown
+//   help:     the short instructions shown above the editor
+//   template: starting data for a new page (no real info here; this tool is public)
+//   check:    optional; throw an Error to block encrypting bad data
+// ---------------------------------------------------------------------------
+var PAGES = [
+  {
+    name: "index",
+    label: "Home page",
+    help: "Each section is a heading with a list of <code>links</code>. Each link needs a <code>label</code> and an <code>href</code> (a page name like <code>kvk-rallies.html</code>, or a full web address); <code>description</code> is optional. Use the same passcode as the other pages so one unlock works everywhere.",
+    template: {
+      eyebrow: "Kingdom 000",
+      title: "Home",
+      subtitle: "",
+      sections: [
+        { name: "KvK", links: [
+          { label: "Rally Board", href: "kvk-rallies.html", description: "Rally leaders, managers, formations, heroes, and joiners." },
+          { label: "KvK Signup", href: "kvk-signup.html", description: "Sign up for KvK and share your hero skill levels." }
+        ] }
+      ]
+    },
+    check: function (data) {
+      if (!Array.isArray(data.sections)) throw new Error("Couldn't find a sections list.");
+      data.sections.forEach(function (s, i) {
+        if (!Array.isArray(s.links)) throw new Error("Section #" + (i + 1) + " needs a links list.");
+        s.links.forEach(function (l, j) {
+          if (!l.label || !l.href) throw new Error((s.name || "Section #" + (i + 1)) + ", link #" + (j + 1) + " needs a label and an href.");
+        });
+      });
+    }
+  },
+  {
+    name: "kvk-rallies",
+    label: "KvK rallies",
+    help: "<code>formations</code> are the defaults every leader uses. Each <code>{ … }</code> block under <code>rallies</code> is one rally leader. A leader with his own <code>formations</code> list uses those instead. Turret leaders (<code>\"group\": \"Turret\"</code>) all show together under Turrets with just their formations and notes. Set <code>\"turretsToo\": true</code> on a castle leader (like Cold) to add him to Turrets with his own formations. <code>alliance</code> must be <code>\"INV\"</code> or <code>\"ZOO\"</code>. Leave anything unknown as <code>\"\"</code> and it shows as TBD. Keep the quotes and commas.",
+    template: {
+      kingdom: "Kingdom 000",
+      title: "KvK Rally Board",
+      updated: "",
+      formations: [
+        { name: "Offense", infantry: 50, cavalry: 20, archers: 30,
+          leaderHeroes: ["Hero 1", "Hero 2", "Hero 3"],
+          joinerHeroes: ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"] },
+        { name: "Defense", infantry: 50, cavalry: 25, archers: 25,
+          leaderHeroes: ["Hero 1", "Hero 2", "Hero 3"],
+          joinerHeroes: ["Joiner Hero 1", "Joiner Hero 2", "Joiner Hero 3", "Joiner Hero 4"] }
+      ],
+      rallies: [
+        { leader: "Leader Name", group: "Castle", alliance: "", manager: "", joiners: [], notes: "" }
+      ]
+    },
+    check: function (data) {
+      function checkSets(sets, who) {
+        if (sets === undefined) return;
+        if (!Array.isArray(sets)) throw new Error(who + ": formations must be a list in [ ].");
+        sets.forEach(function (f, i) {
+          var t = (Number(f.infantry) || 0) + (Number(f.cavalry) || 0) + (Number(f.archers) || 0);
+          if (t !== 100) throw new Error(who + ", " + (f.name || "formation #" + (i + 1)) + " adds up to " + t + "%, not 100%.");
+        });
+      }
+      if (!Array.isArray(data.rallies)) throw new Error("Couldn't find a rallies list.");
+      checkSets(data.formations, "Default formations");
+      data.rallies.forEach(function (r, i) {
+        if (!r || typeof r.leader !== "string" || !r.leader.trim()) throw new Error("Rally #" + (i + 1) + " is missing a leader name.");
+        // Rallies only go out from these alliances. Leave "" if not decided yet.
+        var RALLY_ALLIANCES = ["INV", "ZOO"];
+        if (r.alliance && RALLY_ALLIANCES.indexOf(r.alliance) === -1)
+          throw new Error(r.leader + "'s alliance is \"" + r.alliance + "\". Rallies only go out from " + RALLY_ALLIANCES.join(" or ") + ".");
+        checkSets(r.formations, r.leader);
+      });
+    }
+  }
+];
+
+(function () {
+  var ITER = 250000;
+  var $ = function (id) { return document.getElementById(id); };
+  function say(box, text, ok) { box.textContent = text; box.className = "msg " + (ok ? "good" : "bad"); }
+  function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+  function unb64(s) { var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  async function deriveKey(pass, salt, iter, use) {
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, [use]);
+  }
+
+  // ---- Page picker ----
+  var pick = $("pagePick");
+  PAGES.forEach(function (p, i) {
+    var o = document.createElement("option");
+    o.value = String(i); o.textContent = p.label + " (" + p.name + ")";
+    pick.appendChild(o);
+  });
+  var other = document.createElement("option");
+  other.value = "other"; other.textContent = "Other page…";
+  pick.appendChild(other);
+
+  function currentPage() {
+    if (pick.value === "other") {
+      var n = $("pageOther").value.trim().replace(/^.*\//, "").replace(/\.data\.js$/i, "").replace(/\.html?$/i, "");
+      return { name: n, label: n, help: "Edit the data below. It must stay valid JSON: quotes around names and text, commas between items.", template: {} };
+    }
+    return PAGES[Number(pick.value)];
+  }
+
+  function showPage() {
+    var p = currentPage();
+    $("pageOther").hidden = pick.value !== "other";
+    $("help").innerHTML = p.help || "";
+    $("data").value = JSON.stringify(p.template || {}, null, 2);
+    $("out").value = "";
+    $("msg").textContent = ""; $("loadMsg").textContent = "";
+    $("files").innerHTML = p.name
+      ? "Files: <code>" + p.name + ".html</code> and <code>" + p.name + ".data.js</code>"
+      : "";
+  }
+  pick.addEventListener("change", showPage);
+  try {
+    var savedPass = localStorage.getItem("ks875:pass");
+    if (savedPass) { $("loadPass").value = savedPass; $("allOld").value = savedPass; }
+  } catch (e) {}
+  $("pageOther").addEventListener("input", function () {
+    var p = currentPage();
+    $("files").innerHTML = p.name ? "Files: <code>" + p.name + ".html</code> and <code>" + p.name + ".data.js</code>" : "";
+  });
+  for (var pi = 0; pi < PAGES.length; pi++) if (PAGES[pi].name === "kvk-rallies") pick.value = String(pi);
+  showPage();
+
+  function parseData(text) {
+    var t = text.trim();
+    try { return JSON.parse(t); } catch (e) {}
+    var data;
+    try { data = new Function("var window = {};\n" + t + "\n;return window.RALLY_DATA;")(); } catch (e) {}
+    if (data === undefined) data = new Function("return (" + t.replace(/;\s*$/, "") + ");")();
+    return data;
+  }
+
+  // ---- Load existing ----
+  $("load").addEventListener("click", async function () {
+    var box = $("loadMsg"), p = currentPage(), pass = $("loadPass").value, btn = this;
+    if (!p.name) return say(box, "Enter the page name.");
+    if (!pass) return say(box, "Enter the passcode.");
+    btn.disabled = true; say(box, "Loading…", true);
+    try {
+      var res = await fetch(p.name + ".data.js?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("nofile");
+      var m = (await res.text()).match(/\{[\s\S]*\}/);
+      if (!m) throw new Error("nofile");
+      var enc = JSON.parse(m[0]);
+      var key = await deriveKey(pass, unb64(enc.salt), enc.iter, "decrypt");
+      var pt;
+      try { pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(enc.iv) }, key, unb64(enc.ct)); }
+      catch (e) { throw new Error("badpass"); }
+      var data = JSON.parse(new TextDecoder().decode(pt));
+      $("data").value = JSON.stringify(data, null, 2);
+      $("pass").value = pass; $("pass2").value = pass;
+      $("genbox").hidden = true;
+      say(box, "Loaded " + p.name + ". Edit below, then encrypt.", true);
+    } catch (e) {
+      if (e.message === "badpass") say(box, "That passcode didn't work for " + p.name + ".");
+      else if (e.message === "nofile") say(box, "Couldn't find " + p.name + ".data.js. Check the name, or open this tool from your GitHub Pages site.");
+      else say(box, "Couldn't load it: " + e.message);
+    } finally { btn.disabled = false; }
+  });
+
+  // ---- Encrypt ----
+  $("go").addEventListener("click", async function () {
+    var box = $("msg"), p = currentPage();
+    var pass = $("pass").value, pass2 = $("pass2").value;
+    if (!pass) return say(box, "Enter a passcode.");
+    if (pass !== pass2) return say(box, "The two passcodes don't match.");
+    if (!window.crypto || !crypto.subtle) return say(box, "This browser can't encrypt here. Try Chrome, Edge, Safari, or Firefox.");
+    var data;
+    try {
+      data = parseData($("data").value);
+      if (!data || typeof data !== "object") throw new Error("The info needs to be inside { }.");
+      if (p.check) p.check(data);
+    } catch (e) {
+      return say(box, "Data problem: " + e.message + (e instanceof SyntaxError ? " Check for a missing quote or comma." : ""));
+    }
+
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var key = await deriveKey(pass, salt, ITER, "encrypt");
+    var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+      new TextEncoder().encode(JSON.stringify(data))));
+    var enc = { v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+    $("out").value = "window.ENC = " + JSON.stringify(enc) + ";\n";
+    say(box, "Encrypted. Copy it and paste it as the whole " + (p.name || "page") + ".data.js file.", true);
+
+    // One passcode for the whole site: warn if any other page still uses a different one.
+    var stale = await pagesNotUsing(pass, p.name);
+    if (stale.length) {
+      say(box, "Encrypted. Copy it and paste it as the whole " + (p.name || "page") + ".data.js file. "
+        + "Heads up: " + stale.join(", ") + " still uses a different passcode. Re-encrypt "
+        + (stale.length > 1 ? "them" : "it") + " with this same passcode so one unlock works everywhere.");
+    }
+  });
+
+  // Returns the labels of protected pages (other than skipName) that this passcode can't open.
+  // Pages whose data file can't be fetched (like when opened from a file on your phone) are skipped.
+  async function pagesNotUsing(pass, skipName) {
+    var out = [];
+    for (var i = 0; i < PAGES.length; i++) {
+      var pg = PAGES[i];
+      if (pg.name === skipName) continue;
+      try {
+        var res = await fetch(pg.name + ".data.js?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) continue;
+        var m = (await res.text()).match(/\{[\s\S]*\}/);
+        if (!m) continue;
+        var enc = JSON.parse(m[0]);
+        var key = await deriveKey(pass, unb64(enc.salt), enc.iter, "decrypt");
+        try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(enc.iv) }, key, unb64(enc.ct)); }
+        catch (e) { out.push(pg.label); }
+      } catch (e) { /* couldn't check this page; skip it */ }
+    }
+    return out;
+  }
+
+  $("copy").addEventListener("click", function () {
+    var out = $("out"), box = $("msg"), p = currentPage();
+    if (!out.value) return say(box, "Encrypt first.");
+    out.select();
+    var ok = function () { say(box, "Copied. Paste it as the entire contents of " + (p.name || "the page") + ".data.js.", true); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(ok, function () { document.execCommand("copy"); ok(); });
+    else { document.execCommand("copy"); ok(); }
+  });
+
+  // ---- Passcode generator: four random words plus a two-digit number ----
+  var WORDS = ("acorn amber anchor apple arrow aspen atlas autumn badger bamboo banner barley basil beacon beaver berry birch biscuit "
+    + "bison blaze blossom bluff bonfire boulder bramble breeze brick bridge brook bubble buckle bugle butter cabin cactus camel "
+    + "candle canoe canyon carbon carrot castle cedar cello chalk cherry chestnut cider cinder citrus clover cobalt cocoa comet "
+    + "copper coral cotton cougar coyote cradle crane crater cricket crimson crystal cupid cypress daisy dawn delta denim desert "
+    + "dingo dolphin dragon drift drum dune eagle easel echo ember emerald falcon fable feather fennel fern ferry fiddle fig "
+    + "finch fjord flannel flint forest fossil fountain fox frost galaxy garnet gazelle geyser ginger glacier globe goose gopher "
+    + "granite grape gravel grove gull harbor harvest hazel heron hickory hollow honey horizon hornet husky iceberg igloo indigo "
+    + "iris island ivory jackal jade jasmine jelly jester jigsaw juniper kayak kettle kiwi koala lagoon lantern larch lava "
+    + "lemon lilac lily linen lizard llama lobster locket lotus lynx magnet mango mantle maple marble marsh meadow melon "
+    + "mesa meteor mint mirror mitten mocha monsoon moose mosaic moss muffin mustang nectar nickel nutmeg oasis ocean olive "
+    + "onyx orbit orchid osprey otter owl oyster paddle panda papaya parrot peach pebble pecan pelican pepper pewter pickle "
+    + "pigeon pine pistol pixel plaza plum pocket polar pony poppy prairie prism puffin pumpkin quail quarry quartz quill "
+    + "rabbit radish raven reef ribbon ridge river robin rocket rose ruby saddle saffron sage salmon sandal sapphire satin "
+    + "scarlet sequoia shadow shell sierra silver sketch sparrow spice spruce squid starling stone summit sunset swan "
+    + "sycamore tango teal temple thistle thunder tiger timber toffee topaz torch tulip tundra turtle tusk umber valley "
+    + "velvet violet viper volcano walnut walrus warbler wasabi willow window winter wizard wombat yarrow yeti zebra zephyr").split(" ");
+  function randInt(n) {
+    var max = Math.floor(4294967296 / n) * n, x;
+    do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= max);
+    return x % n;
+  }
+  function makePass() {
+    var parts = [];
+    for (var i = 0; i < 4; i++) parts.push(WORDS[randInt(WORDS.length)]);
+    parts.push(String(10 + randInt(90)));
+    return parts.join("-");
+  }
+  function wireGenerator(genBtn, a, b, box, val, copyBtn, msg) {
+    $(genBtn).addEventListener("click", function () {
+      var p = makePass();
+      $(a).value = p; $(b).value = p;
+      $(val).textContent = p;
+      $(box).hidden = false;
+      say($(msg), "Passcode filled in. Copy it somewhere safe before you leave this page.", true);
+    });
+    $(copyBtn).addEventListener("click", function () {
+      var p = $(val).textContent, btn = $(copyBtn);
+      var ok = function () { btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(p).then(ok, function () { prompt("Copy this passcode:", p); });
+      else prompt("Copy this passcode:", p);
+    });
+  }
+  wireGenerator("gen", "pass", "pass2", "genbox", "genval", "gencopy", "msg");
+  wireGenerator("allGen", "allNew", "allNew2", "allGenbox", "allGenval", "allGencopy", "allMsg");
+
+  // ---- Change passcode for all pages ----
+  // All or nothing: if any page can't be read or doesn't open with the current
+  // passcode, nothing is produced, so the pages never end up on different passcodes.
+  $("allGo").addEventListener("click", async function () {
+    var box = $("allMsg"), btn = this, outWrap = $("allOut");
+    var oldPass = $("allOld").value, newPass = $("allNew").value, newPass2 = $("allNew2").value;
+    outWrap.innerHTML = "";
+    if (!oldPass) return say(box, "Enter the current passcode.");
+    if (!newPass) return say(box, "Enter a new passcode, or tap Generate passcode.");
+    if (newPass !== newPass2) return say(box, "The two new passcodes don't match.");
+    if (newPass === oldPass) return say(box, "The new passcode is the same as the current one.");
+    if (!window.crypto || !crypto.subtle) return say(box, "This browser can't encrypt here. Try Chrome, Edge, Safari, or Firefox.");
+
+    btn.disabled = true; say(box, "Reading every page…", true);
+    try {
+      var results = [], problems = [];
+      for (var i = 0; i < PAGES.length; i++) {
+        var pg = PAGES[i];
+        var enc;
+        try {
+          var res = await fetch(pg.name + ".data.js?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw 0;
+          var m = (await res.text()).match(/\{[\s\S]*\}/);
+          if (!m) throw 0;
+          enc = JSON.parse(m[0]);
+        } catch (e) { problems.push("couldn't find " + pg.name + ".data.js"); continue; }
+        var data;
+        try {
+          var key = await deriveKey(oldPass, unb64(enc.salt), enc.iter, "decrypt");
+          var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(enc.iv) }, key, unb64(enc.ct));
+          data = JSON.parse(new TextDecoder().decode(pt));
+        } catch (e) { problems.push("the current passcode doesn't open " + pg.label); continue; }
+        results.push({ page: pg, data: data });
+      }
+      if (problems.length) {
+        return say(box, "Nothing changed: " + problems.join("; ") + ". Open this tool from your GitHub Pages site, "
+          + "and if one page has a different passcode, load it in step 1 and re-encrypt it with the current passcode first.");
+      }
+
+      say(box, "Encrypting…", true);
+      for (var j = 0; j < results.length; j++) {
+        var salt = crypto.getRandomValues(new Uint8Array(16));
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        var nkey = await deriveKey(newPass, salt, ITER, "encrypt");
+        var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, nkey,
+          new TextEncoder().encode(JSON.stringify(results[j].data))));
+        results[j].text = "window.ENC = " + JSON.stringify({ v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }) + ";\n";
+      }
+
+      results.forEach(function (r) {
+        var file = r.page.name + ".data.js";
+        var block = document.createElement("div"); block.className = "pageout";
+        var head = document.createElement("div"); head.className = "head";
+        var label = document.createElement("span"); label.innerHTML = r.page.label + ": <code>" + file + "</code>";
+        var copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.className = "ghost"; copyBtn.textContent = "Copy";
+        var ta = document.createElement("textarea"); ta.readOnly = true; ta.spellcheck = false; ta.value = r.text;
+        copyBtn.addEventListener("click", function () {
+          ta.select();
+          var ok = function () { copyBtn.textContent = "Copied!"; setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(ok, function () { document.execCommand("copy"); ok(); });
+          else { document.execCommand("copy"); ok(); }
+        });
+        head.appendChild(label); head.appendChild(copyBtn);
+        block.appendChild(head); block.appendChild(ta);
+        outWrap.appendChild(block);
+      });
+      say(box, "Done. Paste each one as the whole file it names, and upload all " + results.length
+        + " before anyone uses the new passcode. Everyone (you too) will be asked for the new passcode once.", true);
+    } catch (e) {
+      say(box, "Couldn't finish: " + e.message);
+    } finally { btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
